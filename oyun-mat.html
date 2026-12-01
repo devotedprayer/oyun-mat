@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Oyunu</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#17143d,#354b91);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 650px;
+  background: white;
+  color: #222;
+  padding: 30px;
+  border-radius: 22px;
+  box-shadow: 0 15px 45px #0005;
+  text-align: center;
+}
+
+h1 { color: #4736a5; }
+h2 { color: #29205f; }
+.subtitle { color: #666; }
+
+button {
+  border: none;
+  padding: 14px 20px;
+  margin: 8px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  transition: .2s;
+}
+
+button:hover { transform: scale(1.03); }
+
+.quiz-btn {
+  width: 90%;
+  color: white;
+  background: linear-gradient(90deg,#635bdb,#9274ed);
+}
+
+.option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #eeeefe;
+  color: #29205f;
+  border: 2px solid transparent;
+}
+
+.option:hover { background: #dedcff; }
+.option:disabled { cursor: default; opacity: 1; }
+
+.correct {
+  background: #c8f5d4 !important;
+  border-color: #22a052;
+}
+
+.wrong {
+  background: #ffd0d0 !important;
+  border-color: #e34d4d;
+}
+
+#progress {
+  height: 10px;
+  background: #ddd;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+
+#bar {
+  height: 100%;
+  width: 0%;
+  background: #765ee9;
+  transition: .3s;
+}
+
+#feedback {
+  font-weight: bold;
+  min-height: 28px;
+  margin: 15px;
+}
+
+.primary {
+  background: #6253d6;
+  color: white;
+}
+
+.secondary {
+  background: #e6e3ff;
+  color: #4433a0;
+}
+
+.hidden { display: none; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="home">
+  <h1>QUIZ OYUNU</h1>
+  <p class="subtitle">9. Sınıf Matematik</p>
+
+  <h2>Bir quiz seç</h2>
+
+  <button class="quiz-btn" onclick="startQuiz(0)">
+    QUIZ 1 - ÜSLÜ SAYILAR
+  </button>
+
+  <button class="quiz-btn" onclick="startQuiz(1)">
+    QUIZ 2 - MUTLAK DEĞER
+  </button>
+</div>
+
+<div id="game" class="hidden">
+
+  <h2 id="quizTitle"></h2>
+
+  <div style="text-align:left">
+    <span id="questionNumber"></span>
+  </div>
+
+  <div id="progress">
+    <div id="bar"></div>
+  </div>
+
+  <h2 id="question"></h2>
+
+  <div id="options"></div>
+
+  <div id="feedback"></div>
+
+  <button id="next" class="primary hidden"
+    onclick="nextQuestion()">
+    Sonraki Soru
+  </button>
+
+</div>
+
+<div id="result" class="hidden">
+
+  <h1>QUIZ TAMAMLANDI</h1>
+
+  <h2 id="message"></h2>
+
+  <p id="resultText"></p>
+
+  <button class="primary" onclick="restart()">
+    Tekrar Oyna
+  </button>
+
+  <button class="secondary" onclick="home()">
+    Ana Menü
+  </button>
+
+</div>
+
+</div>
+
+<script>
+
+const quizzes = [
+
+{
+title:"Üslü Sayılar",
+questions:[
+["2³ işleminin sonucu kaçtır?",["6","8","9","12"],1],
+["3² işleminin sonucu kaçtır?",["6","9","12","18"],1],
+["5⁰ işleminin sonucu kaçtır?",["0","5","1","10"],2],
+["2⁴ işleminin sonucu kaçtır?",["8","12","16","32"],2],
+["(-2)³ işleminin sonucu kaçtır?",["-8","8","-6","6"],0],
+["10² işleminin sonucu kaçtır?",["20","100","1000","10"],1],
+["3³ işleminin sonucu kaçtır?",["9","18","27","36"],2],
+["2⁵ işleminin sonucu kaçtır?",["16","25","32","64"],2],
+["4² + 2³ işleminin sonucu kaçtır?",["20","24","26","32"],2],
+["2³ · 2² işleminin sonucu kaçtır?",["16","32","64","128"],1]
+]
+},
+
+{
+title:"Mutlak Değer",
+questions:[
+["|-5| işleminin sonucu kaçtır?",["-5","5","0","10"],1],
+["|8| işleminin sonucu kaçtır?",["-8","0","8","16"],2],
+["|-12| işleminin sonucu kaçtır?",["-12","12","0","24"],1],
+["|0| işleminin sonucu kaçtır?",["-1","1","0","10"],2],
+["|-7| + |3| işleminin sonucu kaçtır?",["4","10","-4","21"],1],
+["|5-9| işleminin sonucu kaçtır?",["-4","4","14","-14"],1],
+["|-6| - |-2| işleminin sonucu kaçtır?",["8","4","-4","-8"],1],
+["|x| = 9 ise x hangi değerleri alabilir?",["9","-9","9 ve -9","0"],2],
+["|-3| · |-4| işleminin sonucu kaçtır?",["7","-12","12","-7"],2],
+["|2-8| + |-2| işleminin sonucu kaçtır?",["4","6","8","10"],2]
+]
+}
+
+];
+
+let quizIndex = 0;
+let current = 0;
+let answered = false;
+
+function startQuiz(index) {
+
+  quizIndex = index;
+  current = 0;
+
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+
+  document.getElementById("quizTitle").textContent =
+    quizzes[index].title;
+
+  showQuestion();
+}
+
+function showQuestion() {
+
+  answered = false;
+
+  const q = quizzes[quizIndex].questions[current];
+
+  document.getElementById("questionNumber").textContent =
+    "Soru " + (current + 1) + "/10";
+
+  document.getElementById("question").textContent = q[0];
+
+  document.getElementById("bar").style.width =
+    (current * 10) + "%";
+
+  document.getElementById("feedback").textContent = "";
+
+  document.getElementById("next").classList.add("hidden");
+
+  const area = document.getElementById("options");
+
+  area.innerHTML = "";
+
+  q[1].forEach((option, i) => {
+
+    const btn = document.createElement("button");
+
+    btn.className = "option";
+
+    btn.textContent =
+      String.fromCharCode(65 + i) + ") " + option;
+
+    btn.onclick = () => checkAnswer(i, btn);
+
+    area.appendChild(btn);
+
+  });
+
+}
+
+function checkAnswer(selected, button) {
+
+  if (answered) return;
+
+  answered = true;
+
+  const q = quizzes[quizIndex].questions[current];
+
+  const correct = q[2];
+
+  const buttons = document.querySelectorAll(".option");
+
+  buttons.forEach((b, i) => {
+
+    b.disabled = true;
+
+    if (i === correct) {
+      b.classList.add("correct");
+    }
+
+  });
+
+  if (selected === correct) {
+
+    document.getElementById("feedback").textContent =
+      "Doğru cevap";
+
+    document.getElementById("feedback").style.color = "green";
+
+  } else {
+
+    button.classList.add("wrong");
+
+    document.getElementById("feedback").textContent =
+      "Yanlış cevap. Doğru cevap: " + q[1][correct];
+
+    document.getElementById("feedback").style.color = "red";
+
+  }
+
+  document.getElementById("next").classList.remove("hidden");
+
+  document.getElementById("next").textContent =
+    current === 9 ? "Sonuçları Gör" : "Sonraki Soru";
+
+}
+
+function nextQuestion() {
+
+  if (current < 9) {
+
+    current++;
+
+    showQuestion();
+
+  } else {
+
+    finishQuiz();
+
+  }
+
+}
+
+function finishQuiz() {
+
+  document.getElementById("game").classList.add("hidden");
+
+  document.getElementById("result").classList.remove("hidden");
+
+  document.getElementById("message").textContent =
+    "Quiz tamamlandı";
+
+  document.getElementById("resultText").textContent =
+    "10 soruyu tamamladın";
+
+}
+
+function restart() {
+
+  startQuiz(quizIndex);
+
+}
+
+function home() {
+
+  document.getElementById("result").classList.add("hidden");
+
+  document.getElementById("home").classList.remove("hidden");
+
+}
+
+</script>
+
+</body>
+</html>
